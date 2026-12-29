@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src ws://localhost:8099 ws://127.0.0.1:8099; base-uri 'none'; form-action 'none'"
+    />
+    <title>AlbionDesk · Albion Online refining and crafting</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <span class="mark">
+            <i></i>
+            <i></i>
+          </span>
+          AlbionDesk
+        </div>
+        <nav aria-label="Calculators and scans">
+          <button data-tab="rank" class="on">Opportunities</button>
+          <button data-tab="plan">Batch planner</button>
+          <button data-tab="craft">Crafting</button>
+          <button data-tab="stock">Leftovers</button>
+          <button data-tab="scans">Market scans</button>
+        </nav>
+        <div class="right">
+          <button class="pill" id="status">Connecting</button>
+          <button class="line" id="help">Setup</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row title">
+        <div>
+          <h1 id="heading">Refining calculator</h1>
+          <p id="scanbar"></p>
+        </div>
+        <div class="actions">
+          <button id="demo">Try demo</button>
+          <button id="export" class="primary">Export plan</button>
+        </div>
+      </div>
+      <section class="welcome" id="welcome" hidden>
+        <div>
+          <h2>Which resources are worth refining?</h2>
+          <p>
+            Compare city prices, station fees and hauling costs for a batch. Try a sample market or
+            connect Albion Data Client to use your own scans.
+          </p>
+        </div>
+        <div class="actions">
+          <button id="welcomeDemo" class="try">Try demo</button>
+          <button id="welcomeSetup">Connect client</button>
+        </div>
+      </section>
+      <div id="warning" class="msg" hidden></div>
+      <div class="layout" id="layout">
+        <aside class="panel pad" id="settings">
+          <div class="row between">
+            <h2>Batch settings</h2>
+            <button class="line" id="reset">Reset</button>
+          </div>
+          <hr />
+          <div class="fields">
+            <label class="full" id="familyField">
+              Resource
+              <select id="f"></select>
+            </label>
+            <label class="full" id="rankField">
+              Show
+              <select id="familyFilter"></select>
+            </label>
+            <div class="full" id="rankSettings">
+              <div class="row between">
+                <b style="font-size: 13px">Markets for all resources</b>
+                <button type="button" class="line" id="autoMarkets">Auto both</button>
+              </div>
+              <label>
+                Buy in
+                <select id="sourceAll"></select>
+              </label>
+              <label style="margin-top: 9px">
+                Sell in
+                <select id="destAll"></select>
+              </label>
+              <div style="height: 10px"></div>
+              <button class="primary" style="width: 100%" id="editMarkets">
+                Markets &amp; station fees
+              </button>
+              <p id="marketSummary"></p>
+            </div>
+            <label id="tierField">
+              Tier
+              <select id="t"></select>
+            </label>
+            <label id="enchField">
+              Enchantment
+              <select id="e"></select>
+            </label>
+            <label class="full">
+              Target output
+              <input id="n" type="number" min="1" max="1000000" required />
+            </label>
+            <label class="full" id="sourceField">
+              Refining route
+              <select id="start"></select>
+            </label>
+            <div id="cityRow" class="note full row between">
+              <b id="city"></b>
+              <span id="rate"></span>
+            </div>
+          </div>
+          <hr />
+          <div class="fields">
+            <label>
+              Buy inputs
+              <select id="buy">
+                <option value="instant">Instant</option>
+                <option value="order">Buy order</option>
+              </select>
+            </label>
+            <label>
+              Sell output
+              <select id="sell">
+                <option value="list">Sell order</option>
+                <option value="instant">Instant</option>
+              </select>
+            </label>
+            <label class="full">
+              Buy in
+              <select id="src"></select>
+            </label>
+            <label class="full">
+              Sell in
+              <select id="dst"></select>
+            </label>
+            <label>
+              Station / 100 nutr.
+              <input id="station" type="number" required min="0" max="100000" step="any" />
+            </label>
+            <label>
+              Hauling / batch
+              <input id="haul" type="number" required min="0" max="10000000000" step="any" />
+            </label>
+            <label>
+              Account
+              <select id="premium">
+                <option value="yes">Premium</option>
+                <option value="no">Standard</option>
+              </select>
+            </label>
+            <label>
+              Focus
+              <select id="focus">
+                <option value="off">Off</option>
+                <option value="last">Final tier</option>
+                <option value="all">All tiers</option>
+              </select>
+            </label>
+          </div>
+          <hr />
+          <details id="more">
+            <summary>Fees, bonuses &amp; scan age</summary>
+            <div class="fields">
+              <label>
+                Daily bonus
+                <select id="bonus">
+                  <option value="0">None</option>
+                  <option value="10">+10%</option>
+                  <option value="20">+20%</option>
+                </select>
+              </label>
+              <label>
+                Target ROI (%)
+                <input type="number" required id="goal" min="0" max="1000" step="any" />
+              </label>
+              <label>
+                Sell updates
+                <input id="relist" type="number" min="0" max="20" required />
+              </label>
+              <label>
+                Use scans up to
+                <select id="age">
+                  <option value="5">5 min</option>
+                  <option value="15">15 min</option>
+                  <option value="30">30 min</option>
+                  <option value="60">1 hour</option>
+                  <option value="180">3 hours</option>
+                  <option value="720">12 hours</option>
+                  <option value="1440">24 hours</option>
+                </select>
+              </label>
+            </div>
+            <p id="fees"></p>
+          </details>
+        </aside>
+        <aside id="stockSettings" class="panel pad" hidden>
+          <div class="row between">
+            <h2>Your materials</h2>
+            <button class="line" id="clearStock">Clear entries</button>
+          </div>
+          <hr />
+          <div class="fields">
+            <label class="full">
+              Resource
+              <select id="stockF"></select>
+            </label>
+            <label>
+              Tier
+              <select id="stockT"></select>
+            </label>
+            <label>
+              Enchantment
+              <select id="stockE"></select>
+            </label>
+            <div class="note full row between">
+              <b id="stockCity"></b>
+              <span id="stockRate"></span>
+            </div>
+            <div class="full">
+              <h3>Quantity on hand</h3>
+              <small>Leave blank for a per-unit comparison.</small>
+            </div>
+            <label class="full">
+              <span id="rawTitle"></span>
+              <input
+                id="qtyRaw"
+                type="number"
+                step="1"
+                min="0"
+                max="10000000"
+                placeholder="Units owned"
+              />
+            </label>
+            <label class="full" id="lowerField">
+              <span id="lowerTitle"></span>
+              <input
+                id="qtyLower"
+                type="number"
+                step="1"
+                min="0"
+                max="10000000"
+                placeholder="Units owned"
+              />
+            </label>
+          </div>
+          <hr />
+          <div class="fields">
+            <label class="full">
+              Sell ingredients in
+              <select id="stockSrc"></select>
+            </label>
+            <label class="full">
+              Sell finished goods in
+              <select id="stockDst"></select>
+            </label>
+            <label>
+              Station / 100 nutr.
+              <input id="stockStation" type="number" required min="0" max="100000" step="any" />
+            </label>
+            <label>
+              Extra hauling
+              <input
+                id="stockHaul"
+                type="number"
+                required
+                min="0"
+                max="10000000000"
+                step="any"
+                value="0"
+              />
+            </label>
+            <label>
+              Account
+              <select id="stockAccount">
+                <option value="yes">Premium</option>
+                <option value="no">Standard</option>
+              </select>
+            </label>
+            <label>
+              Focus
+              <select id="stockFocus">
+                <option value="off">Off</option>
+                <option value="all">On</option>
+              </select>
+            </label>
+            <label>
+              Daily bonus
+              <select id="stockBonus">
+                <option value="0">None</option>
+                <option value="10">+10%</option>
+                <option value="20">+20%</option>
+              </select>
+            </label>
+            <label>
+              Max scan age
+              <select id="stockAge"></select>
+            </label>
+          </div>
+          <p>
+            Extra hauling is the additional cost of refining this batch compared with selling now.
+          </p>
+        </aside>
+        <aside class="panel pad" id="craftSettings" hidden>
+          <div class="row between">
+            <h2>Crafting settings</h2>
+            <button class="line" id="cReset">Reset</button>
+          </div>
+          <hr />
+          <div class="fields">
+            <label class="full">
+              Find an item
+              <input type="search" id="cSearch" placeholder="Search items" autocomplete="off" />
+            </label>
+            <label class="full">
+              Category
+              <select id="cGroup"></select>
+            </label>
+            <label class="full">
+              Item
+              <select id="cItem"></select>
+            </label>
+            <label>
+              Tier
+              <select id="cTier"></select>
+            </label>
+            <label>
+              Enchantment
+              <select id="cEnch"></select>
+            </label>
+            <label class="full" id="cAltWrap">
+              Ingredient option
+              <select id="cAlt"></select>
+            </label>
+            <label>
+              Crafts
+              <input type="number" step="1" id="cN" min="1" max="100000" required />
+            </label>
+            <label>
+              Sale quality
+              <select id="cGrade"></select>
+            </label>
+            <label class="full">
+              Craft in
+              <select id="cCity"></select>
+            </label>
+            <div class="note full row between">
+              <b id="cPlace"></b>
+              <span id="cRate"></span>
+            </div>
+            <label>
+              Fee / craft
+              <input
+                type="number"
+                id="cFee"
+                min="0"
+                max="1000000000"
+                step="any"
+                placeholder="Enter silver"
+              />
+            </label>
+            <label>
+              Haul / batch
+              <input type="number" id="cHaul" min="0" max="10000000000" step="any" required />
+            </label>
+            <small class="full">
+              Use the silver fee shown for one craft at the station. Enter 0 for a free station.
+            </small>
+          </div>
+          <hr />
+          <div class="fields">
+            <label>
+              Materials
+              <select id="cBuy"></select>
+            </label>
+            <label>
+              Sell output
+              <select id="cSell">
+                <option value="list">Sell order</option>
+                <option value="instant">Instant</option>
+              </select>
+            </label>
+            <label class="full">
+              Material markets
+              <select id="cSrc"></select>
+            </label>
+            <label class="full">
+              Sell in
+              <select id="cDst"></select>
+            </label>
+            <label>
+              Account
+              <select id="cAccount">
+                <option value="yes">Premium</option>
+                <option value="no">Standard</option>
+              </select>
+            </label>
+            <label>
+              Focus
+              <select id="cFocus">
+                <option value="off">Off</option>
+                <option value="on">On</option>
+              </select>
+            </label>
+          </div>
+          <hr />
+          <details>
+            <summary>Bonuses, fees &amp; scan age</summary>
+            <div class="fields">
+              <label>
+                Daily bonus
+                <select id="cBonus">
+                  <option value="0">None</option>
+                  <option value="10">+10%</option>
+                  <option value="20">+20%</option>
+                </select>
+              </label>
+              <label>
+                Custom RRR (%)
+                <input type="number" id="cRR" step="any" min="0" max="99.99" placeholder="Auto" />
+              </label>
+              <label>
+                Sell updates
+                <input id="cRelist" type="number" step="1" min="0" max="25" required />
+              </label>
+              <label>
+                Target ROI (%)
+                <input id="cGoal" type="number" min="0" max="10000" step="any" required />
+              </label>
+              <label class="full">
+                Max scan age
+                <select id="cAge"></select>
+              </label>
+            </div>
+            <p>
+              A custom return rate replaces city, daily and Focus bonuses. Use the rate shown in
+              game.
+            </p>
+          </details>
+        </aside>
+        <div id="results"></div>
+      </div>
+      <footer>
+        Local market data only &nbsp;·&nbsp; Estimated returns &nbsp;·&nbsp; Verify the station rate
+        and market listings before trading.
+      </footer>
+    </main>
+    <dialog id="markets">
+      <form id="marketForm">
+        <div class="row between">
+          <h2>Markets &amp; station fees</h2>
+          <button type="button" id="cancelMarkets">Cancel</button>
+        </div>
+        <p>
+          Auto compares your active city scans separately for each input and the finished batch.
+          Refining always uses its bonus city. Enter each station’s silver per 100 nutrition.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Refine in</th>
+                <th>Buy in</th>
+                <th>Sell in</th>
+                <th>Station</th>
+                <th>Hauling</th>
+                <th>Bonus</th>
+              </tr>
+            </thead>
+            <tbody id="marketFields"></tbody>
+          </table>
+        </div>
+        <div class="row between" style="margin-top: 16px">
+          <button type="button" id="sameCity">Auto both</button>
+          <button class="primary" type="submit">Apply settings</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="guide">
+      <div class="row between">
+        <h2>Connect Albion Data Client</h2>
+        <button id="close">Close</button>
+      </div>
+      <ol>
+        <li>
+          Start one instance of Albion Data Client on this PC. Enable its WebSocket using the
+          settings below.
+        </li>
+        <li>Keep the AlbionDesk launcher running. Look for Client connected after exiting demo mode.</li>
+        <li>
+          Browse the requested market pages in Albion. For instant purchases scan sell offers. For
+          your own buy orders scan buy requests. For sell listings scan sell offers, and for instant
+          sales scan buy requests.
+        </li>
+      </ol>
+      <p>
+        Still disconnected? If you run the client yourself, merge these settings into
+        <b>config.yaml</b>
+        beside albiondata-client.exe and restart from that folder.
+      </p>
+      <pre>
+EnableWebsockets: true
+AllowedWebsocketHosts:
+  - localhost
+  - 127.0.0.1</pre
+      >
+      <p>
+        Keep port 8099 private. Open listings after connecting. Old sessions and price charts do not
+        supply current orders. Clear scans before switching servers.
+      </p>
+      <p id="diagnostic"></p>
+      <a href="https://www.albion-online-data.com/client" target="_blank" rel="noopener noreferrer">
+        Data Client download and help
+      </a>
+    </dialog>
+    <noscript>Enable JavaScript to calculate prices.</noscript>
+  </body>
+</html>

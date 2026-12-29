@@ -1,0 +1,12 @@
+{
+  "name": "albiondesk",
+  "description": "Albion Online refining and crafting calculator for local market scans",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
